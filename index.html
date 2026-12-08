@@ -28,6 +28,7 @@ select.num{appearance:auto;text-align:left;padding:9px 8px;font-size:12px;cursor
 .weights .affix-amount{width:8ch;min-width:0;padding:5px 7px;text-align:right}.weights .affix-input-result{margin-top:4px}.weights .affix-gain{display:block;font-variant-numeric:tabular-nums}.weights .affix-gain-label{font-weight:650;margin-bottom:2px}.weights .affix-gain-extra{border-top:1px solid var(--line);margin-top:6px;padding-top:5px}.weights .affix-flow{max-width:16ch;margin-left:auto;white-space:normal;line-height:1.35}.weights .affix-flow-amount{white-space:nowrap}
 @media(max-width:740px){.weights th:first-child,.weights td:first-child{position:sticky;left:0;z-index:1;min-width:86px;white-space:normal;box-shadow:1px 0 var(--line)}.weights td:first-child{background:var(--paper)}.weights tbody tr:hover td:first-child{background:#f5f9f7}.weights .affix-amount{min-height:44px;font-size:16px;width:9ch}}
 .release-notes{margin:0 0 14px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--muted);font-size:12px;line-height:1.5}.release-notes summary{padding:8px 12px;color:#315b50;font-weight:700;cursor:pointer}.release-notes-body{padding:0 12px 10px}.release-notes-body strong{color:#315b50}.release-notes-body ul{margin:4px 0 0;padding-left:1.4em}.release-notes-body li+li{margin-top:4px}
+.percent-input{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;min-width:0}.percent-input>span{color:var(--muted);font-weight:700}.percent-stat label{display:block;min-height:1.4em;color:var(--ink);font-weight:700}.percent-stat .percent-input{max-width:115px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -48,7 +49,7 @@ select.num{appearance:auto;text-align:left;padding:9px 8px;font-size:12px;cursor
       </ul>
     </div>
   </details>
-  <div class="model-warning" role="note"><strong>入戰增益說明</strong><span>本工具以使用者填入的角色面板為基準進行估算。龍特／神特、其他未列入選項的內功特性、團隊增益等額外入戰效果，可於自訂淨變化區填寫。已計入的屬性及加成請勿重複輸入。<br>攻擊與克制不足時的保底傷害機制暫未計入。</span></div>
+  <div class="model-warning" role="note"><strong>入戰增益說明</strong><span>本工具以使用者填入的角色面板為基準進行估算。龍特／神特、內功特性與團隊增益等效果，可在「自訂淨變化」填寫對應的屬性變化。只提高元素傷害的效果，請填入配裝設定的「額外元素增傷」。已計入的屬性及加成請勿重複輸入。<br>攻擊與克制不足時的保底傷害機制暫未計入。</span></div>
   <noscript><p class="invalid-global">這個計算器需要瀏覽器啟用 JavaScript，全部運算均在本機完成。</p></noscript>
   <div id="globalError" class="invalid-global" role="alert" hidden></div>
   <div class="workspace">
@@ -104,6 +105,13 @@ select.num{appearance:auto;text-align:left;padding:9px 8px;font-size:12px;cursor
           </div>
           <p class="hint" id="jiChuanNote" style="margin-top:6px">勾選後，會心列顯示「含汲川」收益，自訂換裝也會重算會心加成。</p>
         </div>
+        <div class="divider"><h3>特質｜面板屬性</h3><p class="hint">勾選當前面板已包含的特質，只放大新增原始詞綴，不重算既有面板。</p>
+          <div class="toggle-grid">
+            <label class="toggle"><input type="checkbox" id="traitSword"><span>劍心<small>攻擊 +3%</small></span></label>
+            <label class="toggle"><input type="checkbox" id="traitSong"><span>向天歌<small>元素攻擊 +4%</small></span></label>
+            <label class="toggle"><input type="checkbox" id="traitGrip"><span>握樞<small>命中 +4%</small></span></label>
+          </div>
+        </div>
         <div class="divider"><h3>內功特性｜傷害加成</h3><p class="hint">以下通用增傷同時加到普通與元素傷害，不放大基礎屬性。</p>
           <div class="toggle-grid">
             <label class="toggle"><input type="checkbox" id="traitVoid" checked><span>逢虛<small>增傷 +2%</small></span></label>
@@ -112,31 +120,25 @@ select.num{appearance:auto;text-align:left;padding:9px 8px;font-size:12px;cursor
           <div class="field" style="margin-top:12px"><label for="traitDayNight">日月兩儀<span class="note">提高通用增傷。</span></label><select class="num" id="traitDayNight"><option value="0" selected>不使用</option><option value="5">普通 +5%</option><option value="7.5">靈韻 +7.5%</option></select></div>
           <p class="hint" style="margin-top:9px">逢虛的入戰攻擊／元素攻擊點數及鈞聲的首領克制數值不在這裡重複計入；未反映於面板時可在自訂區填寫。</p>
         </div>
-        <div class="divider"><h3>特質｜面板屬性</h3><p class="hint">勾選當前面板已包含的特質，只放大新增原始詞綴，不重算既有面板。</p>
-          <div class="toggle-grid">
-            <label class="toggle"><input type="checkbox" id="traitSword"><span>劍心<small>攻擊 +3%</small></span></label>
-            <label class="toggle"><input type="checkbox" id="traitSong"><span>向天歌<small>元素攻擊 +4%</small></span></label>
-            <label class="toggle"><input type="checkbox" id="traitGrip"><span>握樞<small>命中 +4%</small></span></label>
-          </div>
-        </div>
         <div class="divider"><h3>特質｜傷害加成</h3>
           <div class="toggle-stack">
             <label class="toggle trait-damage"><input type="checkbox" id="traitCold"><span>寒光凌刃<small>元素傷害 +6%</small></span></label>
-            <label class="toggle"><input type="checkbox" id="traitYi" checked><span>弈策制變<small>溢出命中會轉為攻擊或元素攻擊。命中後會心率高於 65% 時，超出門檻的會心點數也會轉換。</small></span></label>
+            <label class="toggle"><input type="checkbox" id="traitYi" checked><span>弈策制變<small>轉換前元素傷害占比超過 50% 時轉為元素攻擊，其餘轉為攻擊。可轉換溢出命中與超過 65% 命中後會心率門檻的會心點數。</small></span></label>
           </div>
         </div>
         <div class="divider"><h3>其他百分比</h3><p class="hint">填寫尚未列出的現有加成，可填正負數。</p>
-          <div class="field" style="margin-top:12px"><label for="extraAttackPct">額外攻擊百分比<span class="note">只調整新增詞綴增量；空白為 0%</span></label><input class="num" type="number" id="extraAttackPct" step="any" inputmode="decimal" placeholder="0%"></div>
-          <div class="field" style="margin-top:12px"><label for="extraElementPct">額外元素攻擊百分比<span class="note">只調整新增詞綴增量；空白為 0%</span></label><input class="num" type="number" id="extraElementPct" step="any" inputmode="decimal" placeholder="0%"></div>
-          <div class="field" style="margin-top:12px"><label for="bossPctExtra">額外首領克制百分比<span class="note">僅填尚未計入的差值，可填正負數。例如已選加成合計 62.9%，實際總加成為 60%，則填 -2.9。</span></label><input class="num" type="number" id="bossPctExtra" step="any" inputmode="decimal" placeholder="0%"></div>
-          <div class="field" style="margin-top:12px"><label for="extraCritDamagePct">額外會心傷害<span class="note">可正可負，與戒指、打造及職業加成相加。</span></label><input class="num" type="number" id="extraCritDamagePct" value="0" step="any" inputmode="decimal" placeholder="0%"></div>
-          <div class="field" style="margin-top:12px"><label for="extraDamagePct">額外通用增傷<span class="note">其他同時作用於普通、元素傷害的增傷，可正可負；已選效果不重複填寫。</span></label><input class="num" type="number" step="any" id="extraDamagePct" value="0" inputmode="decimal" placeholder="0%"></div>
+          <div class="field" style="margin-top:12px"><label for="extraAttackPct">額外攻擊百分比<span class="note">只調整新增詞綴增量；空白為 0%</span></label><div class="percent-input"><input class="num" type="number" id="extraAttackPct" step="any" inputmode="decimal" placeholder="0"><span aria-hidden="true">%</span></div></div>
+          <div class="field" style="margin-top:12px"><label for="extraElementPct">額外元素攻擊百分比<span class="note">只用於換算新增的元素攻擊點數。空白為 0%。</span></label><div class="percent-input"><input class="num" type="number" id="extraElementPct" step="any" inputmode="decimal" placeholder="0"><span aria-hidden="true">%</span></div></div>
+          <div class="field" style="margin-top:12px"><label for="bossPctExtra">額外首領克制百分比<span class="note">僅填尚未計入的差值，可填正負數。例如已選加成合計 62.9%，實際總加成為 60%，則填 -2.9。</span></label><div class="percent-input"><input class="num" type="number" id="bossPctExtra" step="any" inputmode="decimal" placeholder="0"><span aria-hidden="true">%</span></div></div>
+          <div class="field" style="margin-top:12px"><label for="extraCritDamagePct">額外會心傷害<span class="note">可正可負，與戒指、打造及職業加成相加。</span></label><div class="percent-input"><input class="num" type="number" id="extraCritDamagePct" value="0" step="any" inputmode="decimal" placeholder="0"><span aria-hidden="true">%</span></div></div>
+          <div class="field" style="margin-top:12px"><label for="extraDamagePct">額外通用增傷<span class="note">其他同時作用於普通、元素傷害的增傷，可正可負；已選效果不重複填寫。</span></label><div class="percent-input"><input class="num" type="number" step="any" id="extraDamagePct" value="0" inputmode="decimal" placeholder="0"><span aria-hidden="true">%</span></div></div>
+          <div class="field" style="margin-top:12px"><label for="extraElementDamagePct">額外元素增傷<span class="note">只加到元素傷害，與寒光凌刃相加。元素傷害提高 5% 時填 5。</span></label><div class="percent-input"><input class="num" type="number" step="any" id="extraElementDamagePct" value="0" inputmode="decimal" placeholder="0"><span aria-hidden="true">%</span></div></div>
         </div>
         <div class="divider"><h3>加成總覽</h3><p class="hint">依上方選項自動結算，無須手動填寫。</p>
           <div class="summary-box"><strong class="summary-label">首領克制百分比</strong><div id="bossPctSummary" aria-live="polite">百煉 48.9% ＋武蘊 5% ＋火周天 4% ＋打造 5% ＋職業 0% ＋額外 0% ＝ 62.9%</div></div>
           <div class="summary-box"><strong class="summary-label">會心與會傷</strong><div id="goldSummary" aria-live="polite">—</div><div id="critDamageSummary" aria-live="polite">會心傷害：150% ＋ 0% ＋ 0% ＋職業 0% ＋額外 0% ＝ 150%</div></div>
           <div class="summary-box"><strong class="summary-label">詞綴換算倍率</strong><div id="rawSummary" aria-live="polite">—</div></div>
-          <div class="summary-box"><strong class="summary-label">通用增傷</strong><div id="generalDamageSummary" aria-live="polite">三火 3% ＋逢虛 2% ＋日月兩儀 0% ＋鈞聲 0% ＋潮光 0% ＋額外 0% ＝ 5%</div><div class="hint" style="margin-top:4px">通用增傷按百分點加算。</div></div>
+          <div class="summary-box"><strong class="summary-label">通用增傷</strong><div id="generalDamageSummary" aria-live="polite">三火 3% ＋逢虛 2% ＋日月兩儀 0% ＋鈞聲 0% ＋潮光 0% ＋額外 0% ＝ 5%</div><div class="hint" style="margin-top:4px">通用增傷採加算。</div></div>
           <div class="summary-box" id="overflowBox" hidden><strong class="summary-label">溢出轉換（估算）</strong><div id="overflowSummary" aria-live="polite">—</div><div class="hint" style="margin-top:4px">同時使用時，暫按定瀾珠先轉、弈策只取剩餘溢出命中估算。</div></div>
         </div>
         <a class="mobile-jump btn small quiet" id="mobileWeightsJump" href="#weightsTitle">查看屬性收益 ↓</a>
@@ -165,7 +167,11 @@ select.num{appearance:auto;text-align:left;padding:9px 8px;font-size:12px;cursor
         <p class="table-scroll-hint" id="weightScrollHint" hidden>← 左滑到「自填點數收益」輸入點數</p>
         <div class="table-wrap" tabindex="0" role="region" aria-label="屬性收益表，可水平捲動"><table class="weights"><thead><tr><th scope="col">屬性</th><th scope="col">詞綴上限／參考值</th><th scope="col">單條上限收益</th><th scope="col">自填點數收益</th></tr></thead><tbody id="weightRows"></tbody></table></div>
         <p class="table-caption">「單條上限收益」比照遊戲內功詞綴總覽估算。最小／最大攻擊各按一半折算為基礎攻擊，再套用攻擊百分比加成。技巧克制 503、忽視元素抗性 300 為比較參考值，並非內功詞綴；忽視元素抗性固定在最下方。</p>
-        <div class="percent-stats" id="percentStats"><div class="percent-stat">首領克制百分比 +1%<b id="pctBoss">—</b><small id="pctBossCurrent">—</small></div><div class="percent-stat">會心傷害 +1%<b id="pctCritDamage">—</b><small id="pctCritCurrent">—</small></div></div><p class="table-caption">增加 1 個百分點時的整體預估傷害收益。</p>
+        <p class="table-caption" id="percentHint">各欄分開試算整體傷害收益。填 3 可將 60% 加至 63%，填 -3 則減至 57%。</p>
+        <div class="percent-stats" id="percentStats">
+          <div class="percent-stat"><label for="pctBossAmount">首領克制百分比</label><div class="percent-input"><input class="num" type="number" id="pctBossAmount" value="1" step="any" inputmode="decimal" aria-describedby="percentHint pctBossCurrent"><span aria-hidden="true">%</span></div><b id="pctBoss" aria-live="polite">—</b><small id="pctBossCurrent">—</small></div>
+          <div class="percent-stat"><label for="pctCritDamageAmount">會心傷害</label><div class="percent-input"><input class="num" type="number" id="pctCritDamageAmount" value="1" step="any" inputmode="decimal" aria-describedby="percentHint pctCritCurrent"><span aria-hidden="true">%</span></div><b id="pctCritDamage" aria-live="polite">—</b><small id="pctCritCurrent">—</small></div>
+        </div>
       </section>
       <section class="card" aria-labelledby="fourTitle">
         <div class="card-head"><div><div class="step">05 / 收益比較</div><h2 id="fourTitle">武器加工比較｜四選一</h2></div><span class="pill">基礎詞綴 · 含加成</span></div>
@@ -185,7 +191,7 @@ select.num{appearance:auto;text-align:left;padding:9px 8px;font-size:12px;cursor
         </div>
         <div class="actions" style="margin:12px 0"><button class="btn small quiet" type="button" id="clearCustom">清空本次試算</button></div>
         <p class="hint" id="customLiveNote" style="margin-bottom:8px;font-weight:650">上方屬性收益、武器加工及玉魄收益會隨自訂變化即時更新，不會改動當前面板及配裝設定。清空本次試算即可恢復原面板的收益。</p>
-        <p class="hint">點數欄請填寫百分比加成前的基礎屬性變化，增加填正數、減少填負數。百分比欄按百分點計算，例如增加 3% 請填 3。</p><p class="hint" style="margin-top:6px">屬性點數會依已選加成自動換算，直接增傷則不影響面板點數。會心傷害等百分比變化只用於本次試算。</p>
+        <p class="hint">點數欄請填寫百分比加成前的基礎屬性變化，增加填正數、減少填負數。百分比直接加減，例如會心傷害 150% 填 3 會試算為 153%。</p><p class="hint" style="margin-top:6px">屬性點數會依已選加成自動換算，直接增傷則不影響面板點數。會心傷害等百分比變化只用於本次試算。</p>
         <div class="custom-groups" id="customFields"></div>
         <a class="mobile-jump btn small quiet" id="mobileCustomWeightsJump" href="#weightsTitle">↑ 查看本次試算的屬性收益</a>
         </div>
@@ -261,17 +267,21 @@ const PVEModel = (() => {
     const rawCritRate=clamp(baseCritRate+goldPct/100,0,1);
     const critRate=yiCrit>0?yiCritRate:rawCritRate,critMultiplier=1+critRate*(panel.critDamage/100-1);
     const expected=hitRate*critMultiplier+(1-hitRate)*.5,hitMultiplier=expected/critMultiplier;
-    const damagePct=panel.damagePct??0,physicalDamageMultiplier=1+damagePct/100,elementDamageMultiplier=1+(damagePct+(panel.cold?6:0))/100,elementTraitMultiplier=elementDamageMultiplier/physicalDamageMultiplier,common=bossMultiplier*expected,defenseRate=m(c.kp,targets.defense,panel.pen),elementRate=m(c.ke,targets.resist,panel.ignore);
+    const damagePct=panel.damagePct??0,extraElementDamagePct=panel.extraElementDamagePct??0;
+    const elementDamagePct=damagePct+(panel.cold?6:0)+extraElementDamagePct;
+    if(!Number.isFinite(extraElementDamagePct)||!Number.isFinite(elementDamagePct)||elementDamagePct<=-100)throw Error('元素增傷倍率必須大於 0。');
+    const physicalDamageMultiplier=1+damagePct/100,elementDamageMultiplier=1+elementDamagePct/100,elementTraitMultiplier=elementDamageMultiplier/physicalDamageMultiplier,common=bossMultiplier*expected,defenseRate=m(c.kp,targets.defense,panel.pen),elementRate=m(c.ke,targets.resist,panel.ignore);
     const pool=panel.attack+panel.boss+panel.technique-c.bossResist+c.netBaseCorrection;
+    const physicalBeforeYi=a*Math.max(0,pool)*defenseRate*physicalDamageMultiplier;
+    const elementBeforeYi=e*panel.element*elementRate*elementDamageMultiplier;
+    const elementShareBeforeYi=elementBeforeYi>0?1/(1+physicalBeforeYi/elementBeforeYi):0;
+    const useElement=elementBeforeYi>physicalBeforeYi;
     const yiAttack=2*yiHit+1.667*yiCrit,yiElement=1.285*yiHit+1.07*yiCrit;
-    const attackGain=a*(Math.max(0,pool+yiAttack)-Math.max(0,pool))*defenseRate*physicalDamageMultiplier;
-    const elementGain=e*yiElement*elementRate*elementDamageMultiplier;
-    const useAttack=attackGain>=elementGain;
-    const attackBonus=useAttack?yiAttack:0,elementBonus=useAttack?0:yiElement;
+    const attackBonus=useElement?0:yiAttack,elementBonus=useElement?yiElement:0;
     const physical=a*Math.max(0,pool+attackBonus)*defenseRate*physicalDamageMultiplier*common;
     const element=e*(panel.element+elementBonus)*elementRate*elementDamageMultiplier*common;
     const total=physical+element;if(!Number.isFinite(total)||!Number.isFinite(physical)||!Number.isFinite(element))throw Error('數值過大，已超出可計算範圍。');
-    return {total,physical,element,hitRate,hitMultiplier,bossMultiplier,baseCritRate,rawCritRate,critRate,critMultiplier,critCap,defenseRate,elementRate,elementTraitMultiplier,physicalDamageMultiplier,elementDamageMultiplier,targets,common,overflow:{dingLanHit,yiHit,yiCrit,attackBonus,elementBonus}};
+    return {total,physical,element,hitRate,hitMultiplier,bossMultiplier,baseCritRate,rawCritRate,critRate,critMultiplier,critCap,defenseRate,elementRate,elementTraitMultiplier,physicalDamageMultiplier,elementDamageMultiplier,targets,common,elementShareBeforeYi,elementLeadsBeforeYi:useElement,overflow:{dingLanHit,yiHit,yiCrit,attackBonus,elementBonus}};
   }
   function delta(panel,changes,config=defaults,keepDingLan=false){
     const base=score(panel,config),next={...panel};
@@ -337,6 +347,7 @@ const PVEModel = (() => {
   const affixBenchmarks={attack:677,minAttack:886,maxAttack:886,boss:503,technique:503,pen:991,element:402,ignore:300,hit:290,crit:344};
   const bossSetValues=[53.9,54.2,54.5,54.8],forgeOptions=[{id:'critCraftNone',crit:0,boss:0},{id:'critCraftPurple',crit:6,boss:0},{id:'critCraftOrange',crit:8,boss:0},{id:'bossCraftPurple',crit:0,boss:4},{id:'bossCraftOrange',crit:0,boss:5}];
   const percentKeys=['bossPct','critDamage','damagePct',...M.targetStats,...M.panelPctStats];
+  const percentTrials=[['bossPct','pctBoss','pctBossCurrent',0],['critDamage','pctCritDamage','pctCritCurrent',100]];
   const four=[{label:'400 元素攻擊',changes:{element:400}},{label:'600 攻擊',changes:{attack:600}},{label:'300 忽視抗性',changes:{ignore:300}},{label:'900 破防',changes:{pen:900}}];
   const dual=[{label:'武器 · 174 元素＋336 忽視',changes:{element:174,ignore:336}},{label:'衣服 · 273 攻擊',changes:{attack:273}}];
   const fmt=(x,d=0)=>Number.isFinite(x)?x.toLocaleString('zh-TW',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
@@ -363,15 +374,34 @@ const PVEModel = (() => {
   function readGoldPct(){const value=Number($('goldPct').value);if(![0,3,4,5].includes(value))throw Error('請選擇有效的金周天。');return value;}
   function readCritParts(){const ring=$('critRing').checked,forge=readForge(),craft=forge.crit,professionBonus=readProfession().crit,extra=readNumber('extraCritDamagePct',{name:'額外會心傷害',fallback:0}),total=Number((150+(ring?6.2:0)+craft+professionBonus+extra).toFixed(12));if(!Number.isFinite(total)||total<100)throw Error('會心傷害倍率須至少為 100%。');return {ring,craft,professionBonus,extra,total};}
   function readDamageParts(){return M.damageParts(Number($('firePct').value),{...Object.fromEntries(Object.entries(damageIds).map(([k,id])=>[k,$(id).checked])),dayNight:Number($('traitDayNight').value),tide:readProfession().tide,extraDamagePct:readNumber('extraDamagePct',{name:'額外通用增傷',fallback:0})});}
-  function readPanel(){const p={};for(const s of stats)p[s]=s==='bossPct'?readBossPctParts().total:s==='critDamage'?readCritParts().total:readNumber(s,{name:labels[s],min:0});const conversions=Object.fromEntries(Object.entries(conversionIds).map(([k,id])=>[k,$(id).checked]));return {...p,...conversions,goldPct:readGoldPct(),cold:$('traitCold').checked,jiChuan:$('traitJiChuan').checked,damagePct:readDamageParts().total,defenseReductionPct:0,resistReductionPct:0};}
+  function readPanel(){const p={};for(const s of stats)p[s]=s==='bossPct'?readBossPctParts().total:s==='critDamage'?readCritParts().total:readNumber(s,{name:labels[s],min:0});const conversions=Object.fromEntries(Object.entries(conversionIds).map(([k,id])=>[k,$(id).checked]));return {...p,...conversions,goldPct:readGoldPct(),cold:$('traitCold').checked,jiChuan:$('traitJiChuan').checked,damagePct:readDamageParts().total,extraElementDamagePct:readNumber('extraElementDamagePct',{name:'額外元素增傷',fallback:0}),defenseReductionPct:0,resistReductionPct:0};}
   function readTraits(){return {...Object.fromEntries(Object.entries(traitIds).map(([k,id])=>[k,$(id).checked])),pot:Number($('traitPot').value),bladeIntent:!!readProfession().bladeIntent,extraAttackPct:readNumber('extraAttackPct',{name:'額外攻擊百分比',fallback:0}),extraElementPct:readNumber('extraElementPct',{name:'額外元素攻擊百分比',fallback:0})};}
   function readCustom(){const out={};for(const s of customStats){const n=$('d_'+s);if(n.validity.badInput)throw Error('淨變化的'+labels[s]+'不是有效數字。');out[s]=n.value.trim()===''?0:readNumber('d_'+s,{name:labels[s]+'淨變化'});}return out;}
   function writePanel(p){for(const s of stats)if(s!=='bossPct'&&s!=='critDamage')$(s).value=numInput(p[s]);$('bossPct').value=String(M.defaultBossPct);$('firePct').value=String(M.defaultFirePct);$('goldPct').value=String(p.goldPct??M.defaultGoldPct);$('bossPctExtra').value=numInput(p.bossPct-M.defaultBossPct-M.defaultFirePct-5);$('extraCritDamagePct').value=numInput(p.critDamage-150);$('critRing').checked=false;$('bossCraftOrange').checked=true;$('traitCold').checked=!!p.cold;}
-  function writeTraits(t){for(const [k,id] of Object.entries(traitIds))$(id).checked=!!t[k];for(const [k,id] of Object.entries(conversionIds))$(id).checked=M.defaultConversions[k];$('traitPot').value=String(t.pot??0);$('extraAttackPct').value=numInput(t.extraAttackPct??0);$('extraElementPct').value=numInput(t.extraElementPct??0);affixAmounts.clear();}
-  function writeDamageOptions(t){for(const [key,id] of Object.entries(damageIds))$(id).checked=!!t[key];$('traitDayNight').value=String(t.dayNight??0);$('profession').value=t.tide?'tide':'other';$('extraDamagePct').value=numInput(t.extraDamagePct??0);}
+  function writeTraits(t){for(const [k,id] of Object.entries(traitIds))$(id).checked=!!t[k];for(const [k,id] of Object.entries(conversionIds))$(id).checked=M.defaultConversions[k];$('traitPot').value=String(t.pot??0);$('extraAttackPct').value=numInput(t.extraAttackPct??0);$('extraElementPct').value=numInput(t.extraElementPct??0);affixAmounts.clear();for(const [,resultId] of percentTrials)$(resultId+'Amount').value='1';}
+  function writeDamageOptions(t){for(const [key,id] of Object.entries(damageIds))$(id).checked=!!t[key];$('traitDayNight').value=String(t.dayNight??0);$('profession').value=t.tide?'tide':'other';$('extraDamagePct').value=numInput(t.extraDamagePct??0);$('extraElementDamagePct').value='0';}
   function loadExample(){writePanel(M.baseline());writeTraits(M.defaultTraits);writeDamageOptions(M.defaultDamageOptions);clearCustom();panelTouched=false;render();}
   function clearPanel(){for(const s of stats)if(s!=='bossPct'&&s!=='critDamage')$(s).value='';$('bossPct').value=String(M.defaultBossPct);$('bossPctExtra').value='0';$('extraCritDamagePct').value='0';$('goldPct').value=String(M.defaultGoldPct);$('firePct').value=String(M.defaultFirePct);$('critRing').checked=false;$('bossCraftOrange').checked=true;writeTraits(M.defaultTraits);writeDamageOptions(M.defaultDamageOptions);clearCustom();panelTouched=true;render();$('attack').focus();}
-  function makeCustom(){const groups=[['攻擊與破防基礎點數',['attack','pen']],['元素傷害基礎點數',['element','ignore']],['命中與會心基礎點數',['hit','crit']],['克制基礎點數',['boss','technique']],['面板百分比（百分點）',M.panelPctStats],['傷害百分比（百分點）',['bossPct','critDamage','damagePct']],['首領減益（百分點）',M.targetStats]];for(const [title,keys] of groups){const group=el('div','custom-group'),grid=el('div','custom-fields');group.append(el('h3','',title));if(title.includes('減益'))group.append(el('p','hint','暫按首領原防禦／原元素抗性先扣百分比，再減去自身破防／忽視。減益限 0–100%。'));if(title.includes('面板百分比'))group.append(el('p','hint','與現有面板加成加算，以還原的基礎數值及新增點數重算，並更新本次試算的屬性收益。'));for(const s of keys){const div=el('div'),label=el('label','',labels[s]),input=el('input','num');label.htmlFor='d_'+s;input.id='d_'+s;input.type='number';input.step='any';input.inputMode='decimal';input.value='0';input.placeholder=percentKeys.includes(s)?'± 百分點':'± 基礎點數';div.append(label,input);grid.append(div);input.addEventListener('input',render);}group.append(grid);$('customFields').append(group);}}
+  function makeCustom(){
+    const groups=[['攻擊與破防基礎點數',['attack','pen']],['元素傷害基礎點數',['element','ignore']],['命中與會心基礎點數',['hit','crit']],['克制基礎點數',['boss','technique']],['面板百分比',M.panelPctStats],['傷害百分比',['bossPct','critDamage','damagePct']],['首領減益',M.targetStats]];
+    for(const [title,keys] of groups){
+      const group=el('div','custom-group'),grid=el('div','custom-fields');group.append(el('h3','',title));
+      if(title==='首領減益')group.append(el('p','hint','暫按首領原防禦／原元素抗性先扣百分比，再減去自身破防／忽視。減益限 0–100%。'));
+      if(title==='面板百分比')group.append(el('p','hint','與現有面板加成加算，以還原的基礎數值及新增點數重算，並更新本次試算的屬性收益。'));
+      for(const key of keys){
+        const field=el('div'),label=el('label','',labels[key]),input=el('input','num');
+        input.id='d_'+key;label.htmlFor=input.id;input.type='number';input.step='any';input.inputMode='decimal';input.value='0';
+        field.append(label);
+        if(percentKeys.includes(key)){
+          const unitField=el('div','percent-input'),unit=el('span','','%');unit.setAttribute('aria-hidden','true');unitField.append(input,unit);field.append(unitField);
+        }else{
+          input.placeholder='± 基礎點數';field.append(input);
+        }
+        grid.append(field);input.addEventListener('input',render);
+      }
+      group.append(grid);$('customFields').append(group);
+    }
+  }
   function clearCustom(){for(const s of customStats)$('d_'+s).value='0';}
   function renderGaps(p,c){
     const targets=M.effectiveTargets(p,c),target=[['破防','pen',targets.defense],['忽視元素抗性','ignore',targets.resist],['命中','hit',c.hitCap]];empty('gaps');
@@ -386,10 +416,32 @@ const PVEModel = (() => {
     const {dingLanHit,yiHit,yiCrit,attackBonus,elementBonus}=s.overflow;
     const points=n=>fmt(n,Number.isInteger(n)?0:2),conversions=[];
     if(p.dingLan)conversions.push('定瀾珠 '+points(dingLanHit)+' 命中 → '+points(dingLanHit)+' 會心');
-    if(p.yi)conversions.push(yiHit||yiCrit?'弈策制變 '+points(yiHit)+' 命中 ＋ '+points(yiCrit)+' 會心 → '+points(attackBonus||elementBonus)+(attackBonus?' 攻擊':' 元素攻擊'):'弈策制變 0 點可轉換');
+    if(p.yi){
+      const roundedShare=fmt(s.elementShareBeforeYi*100,2)+'%';
+      const elementShare=roundedShare==='50.00%'&&s.elementLeadsBeforeYi?'略高於 50%':roundedShare;
+      const yiResult=yiHit||yiCrit?points(yiHit)+' 命中 ＋ '+points(yiCrit)+' 會心 → '+points(attackBonus||elementBonus)+(attackBonus?' 攻擊':' 元素攻擊'):'0 點可轉換';
+      conversions.push('弈策制變 '+yiResult+'（轉換前元素傷害占比 '+elementShare+'）');
+    }
     $('overflowBox').hidden=!conversions.length;text('overflowSummary',conversions.join('｜'));
   }
-  function renderPercentGains(p,c,preview){const prefix=preview?'試算後 ':'當前 ';text('pctBoss',percent(M.delta(p,{bossPct:1},c).percent));text('pctBossCurrent',prefix+numInput(p.bossPct,3)+'% → '+numInput(p.bossPct+1,3)+'%');text('pctCritDamage',percent(M.delta(p,{critDamage:1},c).percent));text('pctCritCurrent',prefix+numInput(p.critDamage,3)+'% → '+numInput(p.critDamage+1,3)+'%');}
+  function renderPercentGains(p,c,preview){
+    const prefix=preview?'試算後 ':'當前 ';
+    for(const [key,resultId,currentId,minimum] of percentTrials){
+      const input=$(resultId+'Amount'),current=prefix+numInput(p[key],3)+'%';
+      input.setAttribute('aria-invalid','false');
+      if(!input.value.trim()&&!input.validity.badInput){text(resultId,'—');text(currentId,current);continue;}
+      try{
+        const amount=readNumber(input.id,{name:labels[key]}),next=p[key]+amount;
+        if(next<minimum)throw Error(labels[key]+'最低為 '+minimum+'%。');
+        text(resultId,percent(M.delta(p,{[key]:amount},c).percent));text(currentId,current+' → '+numInput(next,3)+'%');
+      }catch(error){input.setAttribute('aria-invalid','true');text(resultId,'—');text(currentId,error.message);}
+    }
+  }
+  function yiRouteNote(before,after){
+    if(!after||before.elementLeadsBeforeYi===after.elementLeadsBeforeYi)return '';
+    if(!(before.overflow.attackBonus||before.overflow.elementBonus)||!(after.overflow.attackBonus||after.overflow.elementBonus))return '';
+    return '弈策轉換 '+(after.elementLeadsBeforeYi?'攻擊 → 元素攻擊':'元素攻擊 → 攻擊');
+  }
   function hitAffixFlow(panel,cap,before,gain){
     const used=Math.min(cap,gain.panel.hit)-Math.min(cap,panel.hit);
     const after=gain.score.overflow,pearl=after.dingLanHit-before.dingLanHit,yi=after.yiHit-before.yiHit;
@@ -428,7 +480,12 @@ const PVEModel = (() => {
       if((key==='ignore'&&p.ignore>=targets.resist)||(key==='pen'&&p.pen>=targets.defense))name.append(el('span','mini','已達上限'));
       if(key==='hit'&&p.hit>=c.hitCap)name.append(el('span','mini','命中率已達上限'));
       const effectName=key==='hit'&&p.dingLan?'含定瀾珠':key==='crit'&&traits.jiChuan?'含汲川':'';
-      const primaryLabel=effectName?'遊戲口徑':'',flow=gain=>key==='hit'&&gain?hitAffixFlow(p,c.hitCap,base.overflow,gain):[];
+      const primaryLabel=effectName?'遊戲口徑':'';
+      const flow=gain=>{
+        const lines=key==='hit'&&gain?hitAffixFlow(p,c.hitCap,base.overflow,gain):[];
+        const route=yiRouteNote(base,gain?.score);if(route)lines.push(el('span','mini affix-flow',route));
+        return lines;
+      };
       const value=el('td','wval',fmt(n)),topCell=el('td','wval'),topResult=el('span','affix-gain');
       writeAffixGain(topResult,top,primaryLabel,flow(top));topCell.append(topResult);
       if(effectName){const extra=el('span','affix-gain affix-gain-extra'),gain=M.effectAffixDelta(p,key,n,c,traits);writeAffixGain(extra,gain,effectName,flow(gain));topCell.append(extra);}
@@ -459,20 +516,20 @@ const PVEModel = (() => {
   function compare(id,verdictId,base,p,c,choices,traits){
     const values=choices.map(option=>{const v=M.rawDelta(p,option.changes,c,traits);const mini='面板 '+Object.keys(option.changes).map(k=>labels[k]+' '+signed(v.panel[k]-p[k],Number.isInteger(v.panel[k]-p[k])?0:1)).join('／');return {...option,...v,mini};}).sort((a,b)=>b.gain-a.gain);
     empty(id);const top=values[0],best=Math.max(0,top.gain),ties=values.filter(v=>Math.abs(v.gain-top.gain)<1e-7);
-    for(const v of values){const isBest=ties.includes(v),row=el('div','choice'+(isBest?' best':'')),name=el('div','choice-label',v.label);if(isBest)name.append(el('span','rank',ties.length>1?'並列':'最高'));if(v.mini)name.append(el('span','mini',v.mini));const track=el('div','bar'),fill=el('span');fill.style.width=(best>0?100*Math.max(0,v.gain)/best:0)+'%';track.append(fill);const val=el('div','choice-val'),index=el('small','');index.append(el('span','choice-index',signed(v.gain,1)),document.createTextNode(' 傷害指數'));val.append(el('div','gain'+(v.gain<0?' neg':''),v.percent===null?'—':percent(v.percent)),index);row.append(name,track,val);$(id).append(row);}
+    for(const v of values){const isBest=ties.includes(v),row=el('div','choice'+(isBest?' best':'')),name=el('div','choice-label',v.label);if(isBest)name.append(el('span','rank',ties.length>1?'並列':'最高'));if(v.mini)name.append(el('span','mini',v.mini));const route=yiRouteNote(base,v.score);if(route)name.append(el('span','mini',route));const track=el('div','bar'),fill=el('span');fill.style.width=(best>0?100*Math.max(0,v.gain)/best:0)+'%';track.append(fill);const val=el('div','choice-val'),index=el('small','');index.append(el('span','choice-index',signed(v.gain,1)),document.createTextNode(' 傷害指數'));val.append(el('div','gain'+(v.gain<0?' neg':''),v.percent===null?'—':percent(v.percent)),index);row.append(name,track,val);$(id).append(row);}
     const verdict=$(verdictId);verdict.classList.remove('empty');verdict.replaceChildren();
     if(ties.length>1)verdict.append(el('b','','並列最佳：'),document.createTextNode(ties.map(v=>v.label).join('、')+'。'));
     else if(values.length>=2){const second=values[1],d=top.gain-second.gain,close=top.gain>0&&d/top.gain<0.05;verdict.append(el('b','',top.label+(close?' 估計略高':' 預估較佳')),document.createTextNode((base.total>0?'，收益比次選高 '+fmt(d/base.total*100,3)+' 個百分點。':'，比次選多 '+fmt(d,1)+' 傷害指數（基準為 0，無法計算百分比）。')+(close?' 兩者收益接近，差距可能小於模型校準誤差。':'')));}
     return values;
   }
-  function renderCustom(p,c,traits){
+  function renderCustom(p,c,traits,base){
     const out=$('customGain'),status=$('customStatus');status.classList.remove('error');
     try{const d=readCustom(),current=M.rawMultipliers(traits);for(const key of changeStats)if(key!=='damagePct'&&(p[key]??0)+d[key]*current[key]<0)throw Error(labels[key]+'變更後不能為負數。');const v=M.customDelta(p,d,c,traits);out.textContent=v.percent===null?'—':percent(v.percent);out.classList.toggle('neg',v.gain<0);text('customIndexChange',signed(v.gain,1));text('customAfter','變更後傷害指數：'+fmt(v.score.total,1));
       const rawGain=key=>key==='crit'?v.panel.crit-p.crit:d[key]*v.multipliers[key];
       const active=customStats.filter(key=>d[key]!==0),panelChanges=changeStats.filter(key=>d[key]!==0||(key==='attack'&&d.attackPct)||(key==='element'&&d.elementPct)),amplified=changeStats.filter(key=>d[key]!==0&&!percentKeys.includes(key)&&Math.abs(rawGain(key)-d[key])>1e-8);
       const conversion=amplified.length?'基礎 → 面板：'+amplified.map(key=>labels[key]+' '+signed(d[key],Number.isInteger(d[key])?0:2)+' → '+signed(rawGain(key),Number.isInteger(rawGain(key))?0:2)).join('、')+'。 ':'';
       const pctSummary=[['attack','attackPct'],['element','elementPct']].filter(([,key])=>d[key]!==0).map(([key,pctKey])=>labels[pctKey]+'：'+numInput((current[key]-1)*100,4)+'% → '+numInput((v.multipliers[key]-1)*100,4)+'%').join('、');
-      const description=panelChanges.length?'變更後設定：'+panelChanges.map(key=>labels[key]+' '+fmt(v.panel[key],Number.isInteger(v.panel[key])?0:2)+(percentKeys.includes(key)?'%':'')).join('、')+'。':'';text('customStatus',conversion+(pctSummary?pctSummary+'。 ':'')+description);$('customPrompt').hidden=!!active.length;status.hidden=!active.length;renderTargetStatus(v.panel,c);return active.length?v:null;
+      const description=panelChanges.length?'變更後設定：'+panelChanges.map(key=>labels[key]+' '+fmt(v.panel[key],Number.isInteger(v.panel[key])?0:2)+(percentKeys.includes(key)?'%':'')).join('、')+'。':'';const route=yiRouteNote(base,v.score);text('customStatus',(route?route+'。 ':'')+conversion+(pctSummary?pctSummary+'。 ':'')+description);$('customPrompt').hidden=!!active.length;status.hidden=!active.length;renderTargetStatus(v.panel,c);return active.length?v:null;
     }catch(err){out.textContent='—';out.classList.remove('neg');text('customIndexChange','—');text('customAfter','請修正淨變化。');$('customPrompt').hidden=true;status.hidden=false;status.classList.add('error');status.textContent=err.message;renderTargetStatus(p,c);return null;}
   }
   function updatePreviewNotes(preview,invalidCustom=false){$('heroPreviewNote').hidden=!preview;for(const id of ['previewAffixNote','previewFourNote','previewDualNote'])$(id).hidden=!preview&&!invalidCustom;text('previewAffixNote',invalidCustom?'自訂淨變化有誤，暫按原面板計算收益。':'自訂試算中：依變更後的屬性計算收益。');for(const id of ['previewFourNote','previewDualNote'])text(id,invalidCustom?'自訂淨變化有誤，暫按原面板計算。':'自訂試算中');}
@@ -482,15 +539,16 @@ const PVEModel = (() => {
   function updateTableScrollCue(){const wrap=$('weightRows').closest('.table-wrap');$('weightScrollHint').hidden=wrap.scrollWidth<=wrap.clientWidth+1;}
   function render(){
     try{const c=M.defaults,profession=readProfession();text('professionNote',profession.note);const traits=readTraits(),multipliers=M.rawMultipliers(traits),bp=readBossPctParts(),cp=readCritParts(),d=readDamageParts();text('bossPctSummary','百煉 '+numInput(bp.equip,3)+'% ＋武蘊 5% ＋火周天 '+numInput(bp.fire,3)+'% ＋打造 '+bp.forge.boss+'% ＋職業 '+numInput(bp.professionBonus,3)+'% ＋額外 '+numInput(bp.extra,3)+'% ＝ '+numInput(bp.total,3)+'%（×'+fmt(1+bp.total/100,4)+'）');text('critDamageSummary','會心傷害：150% ＋ '+(cp.ring?'6.2%':'0%')+' ＋ '+cp.craft+'% ＋職業 '+numInput(cp.professionBonus,3)+'% ＋額外 '+numInput(cp.extra,3)+'% ＝ '+numInput(cp.total,3)+'%');text('generalDamageSummary','三火 '+numInput(d.fire,3)+'% ＋逢虛 '+numInput(d.voidPct,3)+'% ＋日月兩儀 '+numInput(d.dayNight,3)+'% ＋鈞聲 '+numInput(d.jun,3)+'% ＋潮光 '+numInput(d.tide,3)+'% ＋額外 '+numInput(d.extra,3)+'% ＝ '+numInput(d.total,3)+'%');text('rawSummary','詞綴至面板：攻擊 ×'+fmt(multipliers.attack,3)+' ｜ 元素 ×'+fmt(multipliers.element,3)+' ｜ 命中 ×'+fmt(multipliers.hit,3)+' ｜ 會心 ×'+fmt(multipliers.crit,3));const p=readPanel(),s=M.score(p,c);$('globalError').hidden=true;
-      renderScore(s,p);renderGaps(p,c);const preview=renderCustom(p,c,traits),effectivePanel=preview?.panel??p,effectiveTraits=preview?.traits??traits,effectiveScore=preview?.score??s;updatePreviewNotes(!!preview,$('customStatus').classList.contains('error'));renderWeights(effectivePanel,c,effectiveTraits);renderPercentGains(effectivePanel,c,!!preview);compare('fourChoices','fourVerdict',effectiveScore,effectivePanel,c,four,effectiveTraits);compare('dualChoices','dualVerdict',effectiveScore,effectivePanel,c,dual,effectiveTraits);
+      renderScore(s,p);renderGaps(p,c);const preview=renderCustom(p,c,traits,s),effectivePanel=preview?.panel??p,effectiveTraits=preview?.traits??traits,effectiveScore=preview?.score??s;updatePreviewNotes(!!preview,$('customStatus').classList.contains('error'));renderWeights(effectivePanel,c,effectiveTraits);renderPercentGains(effectivePanel,c,!!preview);compare('fourChoices','fourVerdict',effectiveScore,effectivePanel,c,four,effectiveTraits);compare('dualChoices','dualVerdict',effectiveScore,effectivePanel,c,dual,effectiveTraits);
       const notes=[];if(panelTouched)notes.push('已修改面板。');if(s.physical===0)notes.push('普通傷害估算為 0，請謹慎解讀。');if(s.critRate===0)notes.push('目前估算會心率為 0。');text('panelStatus',notes.join(' ')||'修改欄位後，即時更新收益。');
     }catch(err){invalid(err);}finally{updateTableScrollCue();}
   }
   $('loadExample').addEventListener('click',loadExample);$('clearPanel').addEventListener('click',clearPanel);
   for(const key of stats)if(key!=='bossPct'&&key!=='critDamage')$(key).addEventListener('input',()=>{panelTouched=true;render();});
-  for(const id of [...Object.values(traitIds),...Object.values(conversionIds),...Object.values(damageIds),'extraAttackPct','extraElementPct','extraDamagePct','extraCritDamagePct','bossPctExtra','critRing',...forgeOptions.map(f=>f.id)])$(id).addEventListener('input',render);
+  for(const id of [...Object.values(traitIds),...Object.values(conversionIds),...Object.values(damageIds),'extraAttackPct','extraElementPct','extraDamagePct','extraElementDamagePct','extraCritDamagePct','bossPctExtra','critRing',...forgeOptions.map(f=>f.id)])$(id).addEventListener('input',render);
   for(const id of ['bossPct','traitPot','traitDayNight','profession','goldPct','firePct']){ $(id).addEventListener('input',render);$(id).addEventListener('change',render); }
   $('clearCustom').addEventListener('click',()=>{clearCustom();render();});
+  for(const [,resultId] of percentTrials)$(resultId+'Amount').addEventListener('input',render);
   // Avoid unintended browser-native +/- steps while scrolling or pressing vertical arrows.
   document.addEventListener('wheel',()=>{const input=document.activeElement;if(input instanceof HTMLInputElement&&input.type==='number')input.blur();},{capture:true,passive:true});
   document.addEventListener('keydown',event=>{const input=event.target;if(input instanceof HTMLInputElement&&input.type==='number'&&(event.key==='ArrowUp'||event.key==='ArrowDown'))event.preventDefault();});
