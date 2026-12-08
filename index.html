@@ -210,7 +210,10 @@ const PVEModel = (() => {
   const changeStats=Object.freeze([...stats,...targetStats,'damagePct']);
   const panelPctStats=Object.freeze(['attackPct','elementPct']);
   const customStats=Object.freeze([...changeStats,...panelPctStats]);
-  const defaults=Object.freeze({resist:8930,defense:45931,block:8930,hitCap:9764,bossResist:44914,ke:10223.734,kp:27325.07270,netBaseCorrection:3938.372044,critResist:8930,critFloor:0,critAmp:1.14832422586521,critK:5854,hitBase:.95,hitAmp:Math.SQRT2});
+  const critResist=8930,critAmp=1+Math.sqrt(0.022);
+  // 三金加 5% 會心率，14,311 點會心對應的基礎會心率為 55%。
+  const critK=(14311-critResist)*(critAmp/0.55-1);
+  const defaults=Object.freeze({resist:8930,defense:45931,block:8930,hitCap:9764,bossResist:44914,ke:10223.734,kp:27325.07270,netBaseCorrection:3938.372044,critResist,critFloor:0,critAmp,critK,hitBase:.95,hitAmp:Math.SQRT2});
   const branch=Object.freeze({a:5.374089053222851,e:5.374089053222851});
   const defaultBossPct=53.9,defaultGoldPct=5,defaultFirePct=4;
   const defaultTraits=Object.freeze({sword:true,song:true,pot:0,spear:true,cold:false,grip:true,bladeIntent:false,jiChuan:true,extraAttackPct:0,extraElementPct:0});
