@@ -102,7 +102,7 @@ select.num{appearance:auto;text-align:left;padding:9px 8px;font-size:12px;cursor
         <div class="option-list"><h3>裝備與打造</h3>
           <div class="option-block"><label for="bossPct">百煉裝備首領克制<span class="note">全套 6 件，每 2 件觸發一組套裝加成，共 3 組。139 等級每組 16.6%；137 等級每組 16.3%。各職業共通的武蘊 5% 首領克制自動加上。</span></label><select class="num" id="bossPct"><option value="54.8" selected>6件139百煉（首克49.8%）</option><option value="54.5">4件139＋2件137百煉（首克49.5%）</option><option value="54.2">2件139＋4件137百煉（首克49.2%）</option><option value="53.9">6件137百煉（首克48.9%）</option></select></div>
           <p class="hint">基礎會心傷害 150%；戒指可獨立勾選。</p>
-          <label class="toggle"><input type="checkbox" id="critRing"><span>舊橙戒<small>會心傷害 +6.2%</small></span></label>
+          <label class="toggle"><input type="checkbox" id="critRing"><span>新橙戒<small>會心傷害 +10.3%</small></span></label>
           <label class="toggle"><input type="checkbox" id="gearDingLan"><span>天后・海晏定瀾珠<small>溢出命中等量轉為會心，上限 666 點。</small></span></label>
           <fieldset id="critCraft" class="radio-set"><legend>鞋子打造</legend>
             <p class="hint" style="margin:9px 0 5px;font-weight:700">狩魁蕩蒼｜首領克制</p><div class="radio-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label class="toggle"><input id="bossCraftPurple" type="radio" name="critCraft" value="boss4" aria-label="狩魁蕩蒼紫色，首領克制 +4%"><span>紫色<small>+4%</small></span></label><label class="toggle"><input id="bossCraftOrange" type="radio" name="critCraft" value="boss5" aria-label="狩魁蕩蒼橙色，首領克制 +5%" checked><span>橙色<small>+5%</small></span></label></div>
@@ -264,26 +264,71 @@ const PVEModel = (() => {
   const defaultDamageOptions=Object.freeze({void:true,dayNight:0,jun:false,tide:false,extraDamagePct:0});
   const defaultConversions=Object.freeze({dingLan:false,yi:true});
   const dingLanHitCap=666,yiCritRate=.65;
+  const precisePanelPoints=new WeakMap();
   const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x));
   const gap=(target,v)=>Math.max(0,target-v);
-  const m=(k,target,v)=>k/(k+gap(target,v));
-  // Compare decimal percentages exactly before converting the sum back to a number.
-  function boundedPercentTotal(values,minimum){
-    let units=0n,places=0;
-    for(const value of values){
-      if(!Number.isFinite(value))return null;
-      const [mantissa,exponent='0']=String(value).split('e');
-      const [whole,fraction='']=mantissa.split('.');
-      const termPlaces=fraction.length-Number(exponent);
+  // Keep the input decimals exact until checking a bound or comparing damage branches.
+  function decimalParts(value){
+    const [mantissa,exponent='0']=String(value).split('e');
+    const [whole,fraction='']=mantissa.split('.');
+    return {units:BigInt(whole+fraction),places:fraction.length-Number(exponent)};
+  }
+  function decimalSum(terms){
+    let units=0n,places=0,divisor=1n;
+    for(const {units:termUnits,places:termPlaces,divisor:termDivisor=1n} of terms){
       if(termPlaces>places){
         units*=10n**BigInt(termPlaces-places);
         places=termPlaces;
       }
-      units+=BigInt(whole+fraction)*10n**BigInt(places-termPlaces);
+      const term=termUnits*10n**BigInt(places-termPlaces);
+      if(divisor===termDivisor)units+=term;
+      else{
+        units=units*termDivisor+term*divisor;
+        divisor*=termDivisor;
+      }
     }
-    if(units<BigInt(minimum)*10n**BigInt(places))return null;
-    const total=Number(String(units)+'e-'+places);
+    return {units,places,divisor};
+  }
+  function decimalProduct(factors){
+    let units=1n,places=0,divisor=1n;
+    for(const factor of factors){units*=factor.units;places+=factor.places;divisor*=factor.divisor??1n;}
+    return {units,places,divisor};
+  }
+  function decimalQuotient(value,denominator){
+    return {units:value.units,places:value.places-denominator.places,divisor:(value.divisor??1n)*denominator.units};
+  }
+  function decimalValue({units,places,divisor=1n},extraPlaces=0){
+    if(units===0n)return 0;
+    if(divisor!==1n){
+      // Keep guard digits before converting a fractional point total to a Number for display and scoring.
+      const digits=Math.max(0,24+String(divisor).length-String(units<0n?-units:units).length);
+      units=units*10n**BigInt(digits)/divisor;
+      places+=digits;
+    }
+    return Number(String(units)+'e'+String(-(places+extraPlaces)));
+  }
+  function pointValue(panel,key){
+    const stored=precisePanelPoints.get(panel)?.[key];
+    return stored&&stored.number===panel[key]?stored.exact:decimalParts(panel[key]??0);
+  }
+  function setPointValue(panel,key,exact){
+    const number=decimalValue(exact);
+    panel[key]=number;
+    let points=precisePanelPoints.get(panel);
+    if(!points){points={};precisePanelPoints.set(panel,points);}
+    points[key]={number,exact};
+  }
+  function boundedPercentTotal(values,minimum){
+    if(values.some(value=>!Number.isFinite(value)))return null;
+    const sum=decimalSum(values.map(decimalParts));
+    if(minimum!==undefined&&sum.units<BigInt(minimum)*10n**BigInt(sum.places))return null;
+    const total=decimalValue(sum);
     return Number.isFinite(total)?total:null;
+  }
+  function positiveDamagePct(values,fieldId,label){
+    const total=boundedPercentTotal(values,-100);
+    if(total===null||total<=-100)throw Object.assign(Error(label+'增傷倍率必須大於 0。'),{fieldId});
+    return total;
   }
   function settings(input){
     const v={...defaults};if(input)for(const k of Object.keys(defaults))if(Object.hasOwn(input,k))v[k]=input[k];
@@ -297,22 +342,25 @@ const PVEModel = (() => {
     for(const x of targetStats){const v=p[x]??0;if(!Number.isFinite(v)||v<0||v>100)throw Error('首領減防、減元素抗須介於 0% 和 100%。');}
     if(p.cold!==undefined&&typeof p.cold!=='boolean')throw Error('寒光凌刃狀態無效。');if(![0,3,4,5].includes(p.goldPct??0))throw Error('金周天會心率加成無效。');if(!Number.isFinite(p.damagePct??0)||(p.damagePct??0)<=-100)throw Object.assign(Error('普通增傷倍率必須大於 0。'),{fieldId:'damagePct'});return p;
   }
-  function damageParts(firePct,opts=defaultDamageOptions){if(![0,2,3,4].includes(firePct))throw Error('火周天無效。');const fire=firePct===4?3:0,voidPct=opts.void?2:0,dayNight=opts.dayNight??0,jun=opts.jun?3:0,tide=opts.tide?1.2:0,extra=opts.extraDamagePct??0;if(![0,5,7.5].includes(dayNight))throw Error('日月兩儀僅能選擇無、普通或靈韻。');const total=fire+voidPct+dayNight+jun+tide+extra;if(!Number.isFinite(total)||total<=-100)throw Object.assign(Error('普通增傷倍率必須大於 0。'),{fieldId:'extraDamagePct'});return {fire,voidPct,dayNight,jun,tide,extra,total};}
+  function damageParts(firePct,opts=defaultDamageOptions){
+    if(![0,2,3,4].includes(firePct))throw Error('火周天無效。');
+    const fire=firePct===4?3:0,voidPct=opts.void?2:0,dayNight=opts.dayNight??0,jun=opts.jun?3:0,tide=opts.tide?1.2:0,extra=opts.extraDamagePct??0;
+    if(![0,5,7.5].includes(dayNight))throw Error('日月兩儀僅能選擇無、普通或靈韻。');
+    const total=positiveDamagePct([fire,voidPct,dayNight,jun,tide,extra],'extraDamagePct','普通');
+    return {fire,voidPct,dayNight,jun,tide,extra,total};
+  }
   function elementDamagePctFor(panel){
-    const extraElementDamagePct=panel.extraElementDamagePct??0;
-    const elementDamagePct=(panel.damagePct??0)+(panel.cold?6:0)+extraElementDamagePct;
-    if(!Number.isFinite(extraElementDamagePct)||!Number.isFinite(elementDamagePct)||elementDamagePct<=-100)throw Object.assign(Error('元素增傷倍率必須大於 0。'),{fieldId:'extraElementDamagePct'});
-    return elementDamagePct;
+    return positiveDamagePct([panel.damagePct??0,panel.cold?6:0,panel.extraElementDamagePct??0],'extraElementDamagePct','元素');
   }
   function baseline(config=defaults){settings(config);return {attack:27000,element:11500,ignore:5200,pen:11500,boss:37000,technique:5140,bossPct:defaultBossPct+defaultFirePct+5,hit:9200,crit:12500,critDamage:150,goldPct:defaultGoldPct,cold:false,damagePct:damageParts(defaultFirePct).total,defenseReductionPct:0,resistReductionPct:0};}
   function rawMultipliers(traits=defaultTraits){
     const extraA=traits.extraAttackPct??0,extraE=traits.extraElementPct??0,pot=traits.pot??0;
-    if(!Number.isFinite(extraA))throw Error('額外攻擊百分比須為有限數字。');
-    if(!Number.isFinite(extraE))throw Error('額外元素攻擊百分比須為有限數字。');
+    if(!Number.isFinite(extraA))throw Object.assign(Error('額外攻擊百分比須為有限數字。'),{fieldId:'extraAttackPct'});
+    if(!Number.isFinite(extraE))throw Object.assign(Error('額外元素攻擊百分比須為有限數字。'),{fieldId:'extraElementPct'});
     if(![0,8,10].includes(pot))throw Error('破釜僅能選擇無、普通或靈韻。');
     const out=Object.fromEntries(changeStats.map(k=>[k,1]));
-    out.attack=1+(traits.sword?0.03:0)+pot/100+(traits.spear?0.03:0)+extraA/100;
-    out.element=1+(traits.song?0.04:0)+(traits.spear?0.03:0)+extraE/100;
+    out.attack=decimalValue(decimalSum([100,traits.sword?3:0,pot,traits.spear?3:0,extraA].map(decimalParts)),2);
+    out.element=decimalValue(decimalSum([100,traits.song?4:0,traits.spear?3:0,extraE].map(decimalParts)),2);
     out.hit=1+(traits.grip?0.04:0);
     out.crit=1+(traits.bladeIntent?0.06:0);
     if(!Number.isFinite(out.attack)||out.attack<=0)throw Object.assign(Error('攻擊總加成倍率必須大於 0。'),{fieldId:'extraAttackPct'});
@@ -322,7 +370,13 @@ const PVEModel = (() => {
   function effectiveTargets(panel,config=defaults){
     const c=settings(config),d=panel.defenseReductionPct??0,r=panel.resistReductionPct??0;
     if(!Number.isFinite(d)||!Number.isFinite(r)||d<0||d>100||r<0||r>100)throw Error('首領減防、減元素抗須介於 0% 和 100%。');
-    return {defense:c.defense*(1-d/100),resist:c.resist*(1-r/100)};
+    const reduced=(value,pct)=>pct===0?value:decimalValue(decimalProduct([decimalParts(value),decimalSum([100,-pct].map(decimalParts))]),2);
+    return {defense:reduced(c.defense,d),resist:reduced(c.resist,r)};
+  }
+  function penetrationDenominator(k,target,points){
+    const constant=decimalParts(k);
+    const remaining=decimalSum([target,-points].map(decimalParts));
+    return remaining.units<=0n?constant:decimalSum([constant,remaining]);
   }
   function coefficients(config=defaults){settings(config);return {...branch};}
   function critThreshold(config=defaults,goldPct=0){const c=settings(config);if(![0,3,4,5].includes(goldPct))throw Error('金周天會心率加成無效。');const target=yiCritRate-goldPct/100-c.critFloor;return c.critAmp>target?c.critResist+target*c.critK/(c.critAmp-target):Infinity;}
@@ -339,12 +393,20 @@ const PVEModel = (() => {
     const critRate=yiCrit>0?yiCritRate:rawCritRate,critMultiplier=1+critRate*(panel.critDamage/100-1);
     const expected=hitRate*critMultiplier+(1-hitRate)*.5,hitMultiplier=expected/critMultiplier;
     const damagePct=panel.damagePct??0,elementDamagePct=elementDamagePctFor(panel);
-    const physicalDamageMultiplier=1+damagePct/100,elementDamageMultiplier=1+elementDamagePct/100,elementTraitMultiplier=elementDamageMultiplier/physicalDamageMultiplier,common=bossMultiplier*expected,defenseRate=m(c.kp,targets.defense,panel.pen),elementRate=m(c.ke,targets.resist,panel.ignore);
-    const pool=panel.attack+panel.boss+panel.technique-c.bossResist+c.netBaseCorrection;
+    const physicalPct=decimalSum([100,damagePct].map(decimalParts)),elementPct=decimalSum([100,elementDamagePct].map(decimalParts));
+    const physicalDamageMultiplier=decimalValue(physicalPct,2),elementDamageMultiplier=decimalValue(elementPct,2),elementTraitMultiplier=elementDamageMultiplier/physicalDamageMultiplier,common=bossMultiplier*expected;
+    const defenseDenominator=penetrationDenominator(c.kp,targets.defense,panel.pen),resistDenominator=penetrationDenominator(c.ke,targets.resist,panel.ignore);
+    const defenseRate=c.kp/decimalValue(defenseDenominator),elementRate=c.ke/decimalValue(resistDenominator);
+    const attackPool=decimalSum([pointValue(panel,'attack'),...[panel.boss,panel.technique,-c.bossResist,c.netBaseCorrection].map(decimalParts)]);
+    const pool=decimalValue(attackPool);
     const physicalBeforeYi=a*Math.max(0,pool)*defenseRate*physicalDamageMultiplier;
     const elementBeforeYi=e*panel.element*elementRate*elementDamageMultiplier;
-    const elementShareBeforeYi=elementBeforeYi>0?1/(1+physicalBeforeYi/elementBeforeYi):0;
-    const useElement=elementBeforeYi>physicalBeforeYi;
+    // Cross-multiply before dividing by penetration denominators. An exact tie uses attack.
+    const physicalSide=decimalProduct([decimalParts(a),decimalParts(c.kp),attackPool.units>0n?attackPool:decimalParts(0),physicalPct,resistDenominator]);
+    const elementSide=decimalProduct([decimalParts(e),decimalParts(c.ke),pointValue(panel,'element'),elementPct,defenseDenominator]);
+    const routeDifference=decimalSum([elementSide,{...physicalSide,units:-physicalSide.units}]).units;
+    const elementShareBeforeYi=elementBeforeYi>0?(routeDifference===0n ? .5 : 1/(1+physicalBeforeYi/elementBeforeYi)):0;
+    const useElement=routeDifference>0n;
     const yiAttack=2*yiHit+1.667*yiCrit,yiElement=1.285*yiHit+1.07*yiCrit;
     const attackBonus=useElement?0:yiAttack,elementBonus=useElement?yiElement:0;
     const physical=a*Math.max(0,pool+attackBonus)*defenseRate*physicalDamageMultiplier*common;
@@ -352,24 +414,43 @@ const PVEModel = (() => {
     const total=physical+element;if(!Number.isFinite(total)||!Number.isFinite(physical)||!Number.isFinite(element))throw Error('數值過大，已超出可計算範圍。');
     return {total,physical,element,hitRate,hitMultiplier,bossMultiplier,baseCritRate,rawCritRate,critRate,critMultiplier,critCap,defenseRate,elementRate,elementTraitMultiplier,physicalDamageMultiplier,elementDamageMultiplier,targets,common,elementShareBeforeYi,elementLeadsBeforeYi:useElement,overflow:{dingLanHit,yiHit,yiCrit,attackBonus,elementBonus}};
   }
-  function delta(panel,changes,config=defaults,keepDingLan=false){
-    const base=score(panel,config),next={...panel};
+  function requireNonNegativePoints(value,fieldId){
+    if(value.units<0n)throw Object.assign(Error('屬性變更後不能為負數。'),{fieldId,negativePoints:true});
+  }
+  function panelWithChanges(panel,changes,multipliers={}){
+    const next={...panel};
+    const stored=precisePanelPoints.get(panel);
+    if(stored)precisePanelPoints.set(next,{...stored});
     for(const x of changeStats){
-      const v=changes[x]??0;
+      const v=changes[x]??0,initial=panel[x]??0;
       if(!Number.isFinite(v))throw Object.assign(Error('淨變化必須是有限數字。'),{fieldId:x});
-      if(v!==0&&(x==='bossPct'||x==='critDamage')){
-        const crit=x==='critDamage',total=boundedPercentTotal([next[x],v],crit?100:0);
+      if(v===0){next[x]=initial;continue;}
+      if(x==='bossPct'||x==='critDamage'){
+        const crit=x==='critDamage',total=boundedPercentTotal([initial,v],crit?100:0);
         if(total===null)throw Object.assign(Error(crit?'會心傷害倍率須至少為 100%。':'首領克制總百分比不能小於 0%。'),{fieldId:x});
         next[x]=total;
-      }else next[x]=(next[x]??0)+v;
+      }else{
+        const change=decimalProduct([v,multipliers[x]??1].map(decimalParts));
+        const branchPoint=x==='attack'||x==='element';
+        const total=decimalSum([branchPoint?pointValue(panel,x):decimalParts(initial),change]);
+        if(stats.includes(x))requireNonNegativePoints(total,x);
+        if(branchPoint)setPointValue(next,x,total);
+        else next[x]=decimalValue(total);
+      }
     }
+    return next;
+  }
+  function scoreChange(base,next,config,keepDingLan=false){
     const result=score(next,config,keepDingLan?base.overflow.dingLanHit:undefined),gain=result.total-base.total;
     return {gain,percent:base.total===0?null:100*gain/base.total,panel:next,score:result};
   }
+  function delta(panel,changes,config=defaults,keepDingLan=false){
+    const base=score(panel,config);
+    return scoreChange(base,panelWithChanges(panel,changes),config,keepDingLan);
+  }
   function rawDelta(panel,changes,config=defaults,traits=defaultTraits,keepDingLan=false){
-    const multipliers=rawMultipliers(traits),converted={};
-    for(const x of changeStats){const v=changes[x]??0;if(!Number.isFinite(v))throw Error('詞綴變化必須是有限數字。');converted[x]=v*multipliers[x];}
-    return delta(panel,converted,config,keepDingLan);
+    const multipliers=rawMultipliers(traits),base=score(panel,config);
+    return scoreChange(base,panelWithChanges(panel,changes,multipliers),config,keepDingLan);
   }
   function affixDelta(panel,key,amount,config=defaults,traits=defaultTraits){
     if(!Number.isFinite(amount))throw Error('詞綴變化必須是有限數字。');
@@ -377,33 +458,46 @@ const PVEModel = (() => {
     if(!changeStats.includes(key))throw Error('不支援的詞綴。');
     return rawDelta(panel,{[key]:amount},config,traits,true);
   }
-  function jiChuanCritChange(panelCrit,change){
-    const rate=.07,cap=1000;
-    // Recover the crit before Ji Chuan from a panel that already includes its bonus.
-    const base=Math.max(panelCrit/(1+rate),panelCrit-cap),after=base+change;
-    if(after<0)throw Object.assign(Error('會心變更後不能為負數。'),{fieldId:'crit'});
-    return change+Math.min(cap,after*rate)-Math.min(cap,base*rate);
+  function critAfterJiChuan(panelCrit,change,critMultiplier){
+    const bonusPct=7,cap=1000,multiplier=1+bonusPct/100,capThreshold=cap*(100+bonusPct)/bonusPct;
+    const baseChange=decimalProduct([change,critMultiplier].map(decimalParts));
+    if(panelCrit>=capThreshold){
+      const after=decimalSum([decimalParts(panelCrit),decimalParts(-cap),baseChange]);
+      requireNonNegativePoints(after,'crit');
+      return Math.min(decimalValue(decimalProduct([after,decimalParts(multiplier)])),decimalValue(decimalSum([after,decimalParts(cap)])));
+    }
+    // Below the cap, apply the multiplier to the change instead of dividing the original panel.
+    const after=decimalSum([decimalParts(panelCrit),decimalProduct([baseChange,decimalParts(multiplier)])]);
+    requireNonNegativePoints(after,'crit');
+    const uncapped=decimalValue(after);
+    if(uncapped<=capThreshold)return uncapped;
+    return decimalValue(decimalSum([decimalQuotient(after,decimalParts(multiplier)),decimalParts(cap)]));
   }
   function effectAffixDelta(panel,key,amount,config=defaults,traits=defaultTraits){
     if(key==='hit')return rawDelta(panel,{hit:amount},config,traits);
     if(key!=='crit')throw Error('不支援的額外詞綴效果。');
     if(!traits.jiChuan)return affixDelta(panel,key,amount,config,traits);
-    const change=jiChuanCritChange(panel.crit,amount*rawMultipliers(traits).crit);
-    return delta(panel,{crit:change},config);
+    if(!Number.isFinite(amount))throw Error('詞綴變化必須是有限數字。');
+    const base=score(panel,config),next=panelWithChanges(panel,{});
+    next.crit=critAfterJiChuan(panel.crit,amount,rawMultipliers(traits).crit);
+    return scoreChange(base,next,config);
   }
   function customDelta(panel,changes,config=defaults,traits=defaultTraits){
     const current=rawMultipliers(traits),qa=changes.attackPct??0,qe=changes.elementPct??0;
     if(!Number.isFinite(qa)||!Number.isFinite(qe))throw Error('百分比淨變化必須是有限數字。');
-    const nextTraits={...traits,extraAttackPct:(traits.extraAttackPct??0)+qa,extraElementPct:(traits.extraElementPct??0)+qe};
-    const multipliers=rawMultipliers(nextTraits),converted={};
-    for(const x of changeStats){
-      const v=changes[x]??0;if(!Number.isFinite(v))throw Error('詞綴變化必須是有限數字。');
-      const q=x==='attack'?qa:x==='element'?qe:0;
-      if(q===0)converted[x]=v*current[x];
-      else{const base=panel[x]/current[x]+v;if(base<0)throw Error((x==='attack'?'攻擊':'元素攻擊')+'變更後不能為負數。');converted[x]=base*multipliers[x]-panel[x];}
+    const nextTraits={
+      ...traits,
+      extraAttackPct:boundedPercentTotal([traits.extraAttackPct??0,qa])??NaN,
+      extraElementPct:boundedPercentTotal([traits.extraElementPct??0,qe])??NaN,
+    };
+    const multipliers=rawMultipliers(nextTraits),base=score(panel,config),next=panelWithChanges(panel,changes,current);
+    for(const [x,percentChange] of [['attack',qa],['element',qe]]){
+      if(percentChange===0)continue;
+      const scaled=decimalProduct([pointValue(next,x),decimalParts(multipliers[x])]);
+      setPointValue(next,x,decimalQuotient(scaled,decimalParts(current[x])));
     }
-    if(panel.jiChuan&&converted.crit)converted.crit=jiChuanCritChange(panel.crit,converted.crit);
-    return {...delta(panel,converted,config),traits:nextTraits,multipliers};
+    if(panel.jiChuan&&changes.crit)next.crit=critAfterJiChuan(panel.crit,changes.crit,current.crit);
+    return {...scoreChange(base,next,config),traits:nextTraits,multipliers};
   }
   function weights(panel,config=defaults,traits){
     return Object.fromEntries(stats.map(x=>[x,(traits?affixDelta(panel,x,1,config,traits):delta(panel,{[x]:1},config,true)).gain]));
@@ -431,6 +525,7 @@ const PVEModel = (() => {
   });
   const affixBenchmarks={attack:677,minAttack:886,maxAttack:886,boss:503,technique:503,pen:991,element:402,ignore:300,hit:290,crit:344};
   const bossSetValues=[53.9,54.2,54.5,54.8],forgeOptions=[{id:'critCraftNone',crit:0,boss:0},{id:'critCraftPurple',crit:6,boss:0},{id:'critCraftOrange',crit:8,boss:0},{id:'bossCraftPurple',crit:0,boss:4},{id:'bossCraftOrange',crit:0,boss:5}];
+  const critRingBonusPct=10.3;
   const percentKeys=['bossPct','critDamage','damagePct',...M.targetStats,...M.panelPctStats];
   const percentTrials=[['bossPct','pctBoss','pctBossCurrent'],['critDamage','pctCritDamage','pctCritCurrent']];
   const four=[{label:'400 元素攻擊',changes:{element:400}},{label:'600 攻擊',changes:{attack:600}},{label:'300 忽視抗性',changes:{ignore:300}},{label:'900 破防',changes:{pen:900}}];
@@ -458,7 +553,7 @@ const PVEModel = (() => {
   function readProfession(){const profession=$('profession').value;if(!Object.hasOwn(professionEffects,profession))throw Error('請選擇有效的職業。');return professionEffects[profession];}
   function readBossPctParts(){const base=Number($('bossPct').value),fire=Number($('firePct').value),extra=readNumber('bossPctExtra',{name:'額外首領克制百分比',fallback:0}),forge=readForge(),professionBonus=readProfession().boss;if(!bossSetValues.includes(base))throw inputError('bossPct','請選擇有效的百煉搭配。');if(![0,2,3,4].includes(fire))throw inputError('firePct','請選擇有效的火周天。');const total=M.boundedPercentTotal([base,fire,forge.boss,professionBonus,extra],0);if(total===null)throw inputError('bossPctExtra','首領克制總百分比不能小於 0%。');return {base,equip:base-5,fire,forge,professionBonus,extra,total};}
   function readGoldPct(){const value=Number($('goldPct').value);if(![0,3,4,5].includes(value))throw Error('請選擇有效的金周天。');return value;}
-  function readCritParts(){const ring=$('critRing').checked,forge=readForge(),craft=forge.crit,professionBonus=readProfession().crit,extra=readNumber('extraCritDamagePct',{name:'額外會心傷害',fallback:0}),total=M.boundedPercentTotal([150,ring?6.2:0,craft,professionBonus,extra],100);if(total===null)throw inputError('extraCritDamagePct','會心傷害倍率須至少為 100%。');return {ring,craft,professionBonus,extra,total};}
+  function readCritParts(){const ringBonus=$('critRing').checked?critRingBonusPct:0,forge=readForge(),craft=forge.crit,professionBonus=readProfession().crit,extra=readNumber('extraCritDamagePct',{name:'額外會心傷害',fallback:0}),total=M.boundedPercentTotal([150,ringBonus,craft,professionBonus,extra],100);if(total===null)throw inputError('extraCritDamagePct','會心傷害倍率須至少為 100%。');return {ringBonus,craft,professionBonus,extra,total};}
   function readDamageParts(){return M.damageParts(Number($('firePct').value),{...Object.fromEntries(Object.entries(damageIds).map(([k,id])=>[k,$(id).checked])),dayNight:Number($('traitDayNight').value),tide:readProfession().tide,extraDamagePct:readNumber('extraDamagePct',{name:'額外通用增傷',fallback:0})});}
   function readPanel(){const p={};for(const s of stats)p[s]=s==='bossPct'?readBossPctParts().total:s==='critDamage'?readCritParts().total:readNumber(s,{name:labels[s],min:0,fallback:null});const conversions=Object.fromEntries(Object.entries(conversionIds).map(([k,id])=>[k,$(id).checked]));return {...p,...conversions,goldPct:readGoldPct(),cold:$('traitCold').checked,jiChuan:$('traitJiChuan').checked,damagePct:readDamageParts().total,extraElementDamagePct:readNumber('extraElementDamagePct',{name:'額外元素增傷',fallback:0}),defenseReductionPct:0,resistReductionPct:0};}
   function readTraits(){return {...Object.fromEntries(Object.entries(traitIds).map(([k,id])=>[k,$(id).checked])),pot:Number($('traitPot').value),bladeIntent:!!readProfession().bladeIntent,extraAttackPct:readNumber('extraAttackPct',{name:'額外攻擊百分比',fallback:0}),extraElementPct:readNumber('extraElementPct',{name:'額外元素攻擊百分比',fallback:0})};}
@@ -640,7 +735,7 @@ const PVEModel = (() => {
     const out=$('customGain'),status=$('customStatus'),overflowBox=$('customOverflow');
     status.classList.remove('error');
     overflowBox.hidden=true;
-    try{const d=readCustom(),current=M.rawMultipliers(traits);for(const key of panelInputKeys)if(p[key]+d[key]*current[key]<0)throw inputError('d_'+key,labels[key]+'變更後不能為負數。');const v=M.customDelta(p,d,c,traits);out.textContent=v.percent===null?'—':percent(v.percent);out.classList.toggle('neg',v.gain<0);text('customIndexChange',signed(v.gain,1));text('customAfter','變更後傷害指數：'+fmt(v.score.total,1));
+    try{const d=readCustom(),current=M.rawMultipliers(traits),v=M.customDelta(p,d,c,traits);out.textContent=v.percent===null?'—':percent(v.percent);out.classList.toggle('neg',v.gain<0);text('customIndexChange',signed(v.gain,1));text('customAfter','變更後傷害指數：'+fmt(v.score.total,1));
       const rawGain=key=>key==='crit'?v.panel.crit-p.crit:d[key]*v.multipliers[key];
       const active=customStats.filter(key=>d[key]!==0),panelChanges=changeStats.filter(key=>d[key]!==0||(key==='attack'&&d.attackPct)||(key==='element'&&d.elementPct)),amplified=changeStats.filter(key=>d[key]!==0&&!percentKeys.includes(key)&&Math.abs(rawGain(key)-d[key])>1e-8);
       const conversion=amplified.length?'基礎 → 面板：'+amplified.map(key=>labels[key]+' '+signed(d[key],Number.isInteger(d[key])?0:2)+' → '+signed(rawGain(key),Number.isInteger(rawGain(key))?0:2)).join('、')+'。 ':'';
@@ -660,7 +755,7 @@ const PVEModel = (() => {
     }catch(err){
       const key={extraAttackPct:'attackPct',extraElementPct:'elementPct',extraElementDamagePct:'damagePct'}[err.fieldId]??err.fieldId;
       if(key)markInvalidInput(key.startsWith('d_')?key:'d_'+key);
-      out.textContent='—';out.classList.remove('neg');text('customIndexChange','—');text('customAfter','請修正淨變化。');$('customPrompt').hidden=true;status.hidden=false;status.classList.add('error');status.textContent=err.message;renderTargetStatus(p,c);return null;
+      out.textContent='—';out.classList.remove('neg');text('customIndexChange','—');text('customAfter','請修正淨變化。');$('customPrompt').hidden=true;status.hidden=false;status.classList.add('error');status.textContent=err.negativePoints?labels[key]+'變更後不能為負數。':err.message;renderTargetStatus(p,c);return null;
     }
   }
   function updatePreviewNotes(preview,invalidCustom=false){$('heroPreviewNote').hidden=!preview;for(const id of ['previewAffixNote','previewFourNote','previewDualNote'])$(id).hidden=!preview&&!invalidCustom;text('previewAffixNote',invalidCustom?'自訂淨變化有誤，暫按原面板計算收益。':'自訂試算中：依變更後的屬性計算收益。');for(const id of ['previewFourNote','previewDualNote'])text(id,invalidCustom?'自訂淨變化有誤，暫按原面板計算。':'自訂試算中');}
@@ -715,7 +810,7 @@ const PVEModel = (() => {
     });
     update('critDamageSummary',()=>{
       const cp=readCritParts();
-      return '會心傷害：150% ＋ '+(cp.ring?'6.2%':'0%')+' ＋ '+cp.craft+'% ＋職業 '+numInput(cp.professionBonus,3)+'% ＋額外 '+numInput(cp.extra,3)+'% ＝ '+numInput(cp.total,3)+'%';
+      return '會心傷害：150% ＋ '+cp.ringBonus+'% ＋ '+cp.craft+'% ＋職業 '+numInput(cp.professionBonus,3)+'% ＋額外 '+numInput(cp.extra,3)+'% ＝ '+numInput(cp.total,3)+'%';
     });
     update('generalDamageSummary',()=>{
       const d=readDamageParts();
